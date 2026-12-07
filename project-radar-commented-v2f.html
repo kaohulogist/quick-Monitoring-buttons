@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Project Radar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+/* ---------- Tokens ---------- */
+:root{--bg:#060c0a;--panel:#0b1512;--panel2:#101d19;--line:rgba(255,255,255,.08);--line2:rgba(46,229,157,.3);
+  --text:#e6f4ee;--muted:#7f9c90;--brand:#2ee59d;--urgent:#f05252;--medium:#f5b82e;--flex:#2ee59d;
+  color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font:14px/1.45 Inter,"Segoe UI",system-ui,sans-serif;min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:.5rem .7rem;outline:none;width:100%}
+input:focus,select:focus,textarea:focus{border-color:var(--brand)}
+input[type=date]{color-scheme:dark}
+textarea{height:80px;resize:vertical}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+label{display:grid;gap:.25rem;font-size:.75rem;color:var(--muted);font-weight:500}
+/* ---------- Buttons ---------- */
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:.45rem .8rem;cursor:pointer;font-weight:500;white-space:nowrap}
+.btn:hover{border-color:var(--line2)}
+.btn.primary{background:var(--brand);color:#04140d;border-color:transparent;font-weight:600}
+.btn.primary:hover{filter:brightness(1.1)}
+.btn.danger:hover{color:var(--urgent);border-color:var(--urgent)}
+.ib{background:none;border:1px solid var(--line);border-radius:6px;min-width:30px;height:30px;cursor:pointer;padding:0 .5rem}
+.ib:hover{border-color:var(--line2)}
+/* ---------- Top bar ---------- */
+.top{display:flex;align-items:center;gap:.8rem;padding:.7rem 1.25rem;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:.6rem;font-weight:700;font-size:1rem}
+.brand small{color:var(--muted);font-weight:500}
+.logo{width:24px;height:24px;border-radius:50%;border:2px solid var(--brand);display:grid;place-items:center}
+.logo::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--brand);box-shadow:0 0 8px var(--brand)}
+.search{position:relative;flex:1;min-width:180px;max-width:440px}
+.search input{padding-right:2.2rem}
+.search kbd{position:absolute;right:.6rem;top:50%;transform:translateY(-50%);font:.7rem Inter,sans-serif;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 .35rem}
+.sp{flex:1}
+/* ---------- KPI strip ---------- */
+.kpis{display:flex;flex-wrap:wrap;gap:.5rem;padding:.75rem 1.25rem 0}
+.kpi{display:flex;align-items:baseline;gap:.55rem;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:.3rem .75rem}
+.kl{font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.kv{font-size:1.05rem;font-weight:700;font-variant-numeric:tabular-nums}
+/* ---------- Layout / panels ---------- */
+.main{display:grid;grid-template-columns:minmax(0,800px) minmax(400px,600px);justify-content:center;gap:.75rem;padding:.75rem 1.25rem 1.25rem;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.ph{display:flex;align-items:center;gap:.45rem;padding:.5rem .8rem;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.ph h2{font-size:.95rem;font-weight:600}
+.ph select{width:auto;padding:.3rem .5rem;font-size:.8rem}
+.ph .btn{padding:.3rem .65rem;font-size:.8rem}
+.brk{flex-basis:100%;height:0}
+.yr,.zoom{display:flex;align-items:center;gap:.25rem}
+.yr b,.zoom span{min-width:3.2rem;text-align:center;font-variant-numeric:tabular-nums}
+.foot{padding:.55rem 1rem;border-top:1px solid var(--line);font-size:.75rem;color:var(--muted)}
+/* ---------- Radar ---------- */
+.radarbox{padding:.5rem;touch-action:none;cursor:grab;display:flex;justify-content:center;user-select:none;
+  background:radial-gradient(ellipse at 50% 50%,#0a2a1c,var(--panel) 70%)}
+.radarbox:active{cursor:grabbing}
+.radar{width:min(100%,calc(100vh - 250px));min-width:min(100%,320px);aspect-ratio:1;height:auto;display:block;overflow:hidden}
+.sweep{transform-origin:200px 200px;transform-box:view-box;animation:spin 7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.dot{cursor:pointer;r:var(--dr,4.5px)}
+.dot.urgent{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.5}}
+.dot.done{opacity:.4;fill:none!important;stroke-width:2}
+.dot.sel{stroke:#fff;stroke-width:2}
+.dot.fresh{animation:ping 1.2s ease-out 2}
+@keyframes ping{from{r:24px;opacity:0}60%{opacity:1}}
+.lk{stroke:#2ee59d;stroke-opacity:.35;stroke-width:.8;stroke-dasharray:3 2;pointer-events:none}
+.lk.hot{stroke-opacity:.95;stroke-width:1.4}
+.lk.dim,.dot.dim{opacity:.1}
+.dot.dim{pointer-events:none;animation:none}
+.mlbl{fill:#6fa585;font-size:5.5px;pointer-events:none}
+.mlbl.now{fill:#2ee59d;font-weight:700}
+.lbl{fill:#e6f4ee;font-size:7px;pointer-events:none;paint-order:stroke;stroke:#060c0a;stroke-width:2.5px}
+@media (prefers-reduced-motion:reduce){.sweep,.dot.urgent,.dot.fresh{animation:none}}
+/* ---------- Inspector ---------- */
+.ins{padding:1rem;display:grid;gap:.6rem;align-content:start;max-height:calc(100vh - 110px);overflow-y:auto;position:sticky;top:.75rem}
+.ins h3{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-top:.4rem}
+.ihead{display:flex;justify-content:space-between;gap:.5rem;align-items:start}
+.ihead h3.ttl{font-size:1.05rem;text-transform:none;letter-spacing:0;color:var(--text);margin:0}
+.x{background:none;border:none;color:var(--muted);font-size:1.2rem;cursor:pointer;line-height:1;padding:0 .3rem}
+.x:hover{color:var(--urgent)}
+.tags{display:flex;gap:.4rem;flex-wrap:wrap}
+.tag{font-size:.72rem;font-weight:600;padding:.15rem .55rem;border-radius:999px;background:var(--panel2);border:1px solid var(--line)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:.2rem .8rem;font-size:.85rem}
+dt{color:var(--muted)}
+.note{font-size:.85rem;border-left:2px solid var(--brand);padding-left:.7rem;white-space:pre-wrap;word-break:break-word}
+.row{display:flex;align-items:center;gap:.6rem;width:100%;background:none;border:none;border-radius:8px;padding:.4rem .5rem;text-align:left;cursor:pointer}
+.row:hover{background:var(--panel2)}
+.pip{width:9px;height:9px;border-radius:50%;flex:none}
+.rt{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:none;border:none;text-align:left;cursor:pointer}
+.rd{color:var(--muted);font-size:.75rem}
+.hint{color:var(--muted);font-size:.8rem}
+.acts{display:flex;gap:.5rem;margin-top:.4rem}.acts .btn{flex:1}
+/* ---------- Modal, tooltip, toast ---------- */
+.modal{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.65);padding:1rem}
+.modal[hidden],#tip[hidden]{display:none}
+.modal form{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:1.4rem;width:min(440px,100%);display:grid;gap:.8rem}
+.modal h2{font-size:1.1rem}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+.mact{display:flex;justify-content:flex-end;gap:.5rem}
+#tip{position:fixed;z-index:30;pointer-events:none;background:#0d1b16;border:1px solid var(--line2);border-radius:10px;padding:.6rem .8rem;max-width:260px;box-shadow:0 10px 30px rgba(0,0,0,.5);font-size:.8rem}
+#tip b{display:block;font-size:.88rem}
+.t2{color:var(--muted)}.t3{margin-top:.3rem;color:#bcd5ca}
+#toast{position:fixed;left:50%;bottom:1.5rem;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:.5rem 1rem;z-index:40;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.on{opacity:1}
+.post{display:flex;gap:.5rem}
+.hist.upl div{align-items:flex-start}
+.hist.upl b{flex:1;font-weight:500;white-space:pre-wrap;word-break:break-word}
+.hist.upl span{flex:none;text-align:right}
+.hist.upl .x{flex:none;padding:0 .2rem;line-height:1.2}
+.hist.upl .uedit{align-items:center}
+.uedit input{flex:1;min-width:0}
+.hist.upl .uedit .btn{padding:.35rem .6rem}
+.hist{display:grid;gap:.3rem;font-size:.82rem}
+.hist div{display:flex;justify-content:space-between;gap:.6rem}
+.hist span{color:var(--muted)}
+.lbox{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:1.2rem;width:min(480px,100%);max-height:80vh;overflow-y:auto;display:grid;gap:.6rem;align-content:start}
+.lbox h2{font-size:1.1rem}
+@media (max-width:980px){.main{grid-template-columns:1fr}.radar{width:100%}.ins{position:static;max-height:none}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand"><span class="logo"></span>Project Radar <small>Portfolio</small></div>
+  <div class="search"><input id="q" type="search" placeholder="Search projects and notes" aria-label="Search projects" /><kbd>/</kbd></div>
+  <span class="sp"></span>
+  <button class="btn" id="export-json">Export JSON</button>
+  <button class="btn" id="export-csv">Export CSV</button>
+  <button class="btn" id="import-trigger">Import</button>
+  <input type="file" id="import-file" accept=".json" hidden />
+  <button class="btn primary" id="new">+ New project</button>
+</header>
+
+<section class="kpis" id="kpis" aria-label="Statistics"></section>
+
+<div class="main">
+  <section class="panel">
+    <div class="ph">
+      <h2>Portfolio radar</h2>
+      <div class="yr"><button class="ib" id="prev" aria-label="Previous year">&lsaquo;</button><b id="yearlbl"></b><button class="ib" id="next" aria-label="Next year">&rsaquo;</button></div>
+      <button class="btn" id="listbtn">Project list</button>
+      <span class="sp"></span>
+      <div class="zoom"><button class="ib" id="zout" aria-label="Zoom out">&minus;</button><span id="zl">100%</span><button class="ib" id="zin" aria-label="Zoom in">+</button><button class="ib" id="zfit">Fit</button></div>
+      <div class="brk"></div>
+      <select id="fp" aria-label="Filter by priority"><option value="all">All priorities</option><option value="urgent">Urgent</option><option value="medium">Medium</option><option value="flexible">Flexible</option></select>
+      <select id="fs" aria-label="Filter by status"><option value="all">All statuses</option><option>Planned</option><option>In process</option><option>Done</option></select>
+      <button class="btn" id="clear">Clear</button>
+    </div>
+    <div class="radarbox" id="radarwrap"></div>
+    <div class="foot">Scroll to zoom &middot; drag the background to pan &middot; drag a dot to reschedule it &middot; shift-click two dots to connect them. Jan is the outer ring, Dec the inner.</div>
+  </section>
+  <aside class="panel ins" id="inspector"></aside>
+</div>
+
+<div class="modal" id="modal" hidden>
+  <form id="mform">
+    <h2 id="mtitle">New project</h2>
+    <label>Project name<input id="m-title" required /></label>
+    <div class="two">
+      <label>Date<input type="date" id="m-date" required /></label>
+      <label>Priority<select id="m-prio"><option value="urgent">Urgent</option><option value="medium">Medium</option><option value="flexible">Flexible</option></select></label>
+    </div>
+    <label>Status<select id="m-status"><option>Planned</option><option>In process</option><option>Done</option></select></label>
+    <label>Notes<textarea id="m-note" placeholder="Details, blockers, next steps"></textarea></label>
+    <div class="mact"><button type="button" class="btn" id="m-cancel">Cancel</button><button class="btn primary" type="submit">Save</button></div>
+  </form>
+</div>
+<div class="modal" id="lmodal" hidden>
+  <div class="lbox" role="dialog" aria-label="Project list">
+    <div class="ihead"><h2 id="ltitle"></h2><button class="x" id="lclose" aria-label="Close list">&times;</button></div>
+    <div id="llist"></div>
+  </div>
+</div>
+<div id="tip" hidden></div>
+<div id="toast" role="status"></div>
+
+<script>
+/* ===== Constants and helpers ===== */
+const COLORS={urgent:'#f05252',medium:'#f5b82e',flexible:'#2ee59d'};
+const LABEL={urgent:'Urgent',medium:'Medium',flexible:'Flexible'};
+const STATUSES=['Planned','In process','Done'];
+const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const $=id=>document.getElementById(id);
+const esc=s=>(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const now=new Date(),todayStr=ymd(now),t0=Date.now();
+const fmtDate=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})};
+
+const stamp=s=>new Date(s).toLocaleString(undefined,{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
+/* ===== Storage (guarded: browser storage can be unavailable) ===== */
+let memory=null;
+function load(){try{const r=localStorage.getItem('radar_projects');if(r)return JSON.parse(r)}catch(e){}return memory}
+function save(){memory=projects;try{localStorage.setItem('radar_projects',JSON.stringify(projects))}catch(e){}}
+
+/* ===== Data: {id,title,priority,status,note,date,created,links:[ids]} ===== */
+function normalize0(p){const big=p.id>1e12;return{id:p.id,title:String(p.title||'').trim(),
+  priority:COLORS[p.priority]?p.priority:'medium',status:STATUSES.includes(p.status)?p.status:(p.status==='In progress'||p.status==='Blocked'?'In process':'Planned'),note:p.note||'',
+  date:/^\d{4}-\d{2}-\d{2}$/.test(p.date||'')?p.date:ymd(big?new Date(p.id):new Date(now.getFullYear(),(p.id*5)%12,10)),
+  created:p.created||(big?new Date(p.id).toISOString():new Date().toISOString()),links:Array.isArray(p.links)?p.links.map(Number):[]}}
+// Adds the status history: a list of {status, at} entries, one per status change (the first is the creation time)
+function normalize(p){const o=normalize0(p);
+  const h=Array.isArray(p.history)?p.history.filter(x=>x&&x.at&&STATUSES.includes(x.status)):[];
+  o.history=h.length?h:[{status:o.status,at:o.created}];
+  // Updates: a log of notes posted on the project, each with its own timestamp
+  o.updates=Array.isArray(p.updates)?p.updates.filter(u=>u&&u.text&&u.at).map(u=>({text:String(u.text),at:u.at,...(u.edited?{edited:u.edited}:{})})):[];return o}
+let projects=load();
+if(!projects){const Y=now.getFullYear();
+  projects=[['Website relaunch','urgent','In process',11,12,'Launch blocked on copy approval.',[3,4]],['Vendor contract','urgent','Done',2,20,'Signed.',[]],
+  ['Brand refresh','medium','In process',10,8,'',[4]],['Content migration','medium','Planned',12,3,'',[]],['Q1 budget review','medium','Planned',3,15,'',[2]],
+  ['Mobile app beta','medium','In process',6,8,'',[7]],['API v2','urgent','In process',7,22,'Waiting on security review.',[6]],['Docs cleanup','flexible','Planned',9,25,'',[]],
+  ['Team offsite','flexible','Planned',11,5,'Waiting on venue.',[]],['Compliance audit','urgent','Planned',5,30,'',[2]]]
+  .map((a,i)=>({id:i+1,title:a[0],priority:a[1],status:a[2],date:`${Y}-${pad(a[3])}-${pad(a[4])}`,note:a[5],links:a[6]}))}
+projects=projects.map(normalize);
+const find=id=>projects.find(p=>p.id===id);
+// Keeps connections valid and two-way (A linked to B means B linked to A)
+function fixLinks(){const ids=new Set(projects.map(p=>p.id));
+  projects.forEach(p=>{p.links=[...new Set(p.links.filter(l=>ids.has(l)&&l!==p.id))]});
+  projects.forEach(p=>p.links.forEach(l=>{const t=find(l);if(!t.links.includes(p.id))t.links.push(p.id)}))}
+function toggleLink(a,b){const A=find(a),B=find(b);if(!A||!B)return;
+  if(A.links.includes(b)){A.links=A.links.filter(x=>x!==b);B.links=B.links.filter(x=>x!==a);toast('Connection removed')}
+  else{A.links.push(b);B.links.push(a);toast('Connected '+A.title+' and '+B.title)}
+  save();render()}
+fixLinks();save();
+
+/* ===== State ===== */
+let viewYear=now.getFullYear(),sel=null,fresh=null,editId=null,lastLbl=false,editUpd=null;
+const f={q:'',prio:'all',status:'all'},view={z:1,vx:0,vy:0};
+const match=p=>(f.prio==='all'||p.priority===f.prio)&&(f.status==='all'||p.status===f.status)&&(!f.q||(p.title+' '+p.note).toLowerCase().includes(f.q));
+const yearList=()=>projects.filter(p=>+p.date.slice(0,4)===viewYear);
+
+/* ===== Geometry: month = ring (Jan outer, Dec inner), day = angle from the top, clockwise ===== */
+const R0=22,OUTER=190,BW=(OUTER-R0)/12;
+function pos(p){const[y,m,d]=p.date.split('-').map(Number),dim=new Date(y,m,0).getDate();
+  const j=(((p.id*61.803)%100)/100-.5)*(2*Math.PI/dim)*.8,a=((d-1)/dim)*2*Math.PI-Math.PI/2+j,t=((p.id*137.508)%100)/100;
+  const r=R0+BW*(12-m)+BW*(.22+.56*t);return{x:200+r*Math.cos(a),y:200+r*Math.sin(a)}}
+// Inverse of pos(): turns a dropped point into a date
+function dateAt(pt){const dx=pt.x-200,dy=pt.y-200,r=Math.hypot(dx,dy);
+  const k=Math.min(11,Math.max(0,Math.floor((r-R0)/BW))),m=12-k,dim=new Date(viewYear,m,0).getDate();
+  const a=(Math.atan2(dy,dx)+Math.PI/2+2*Math.PI)%(2*Math.PI);
+  return`${viewYear}-${pad(m)}-${pad(Math.min(dim,Math.max(1,Math.round(a/(2*Math.PI)*dim)+1)))}`}
+
+/* ===== Rendering ===== */
+function renderRadar(){
+  const list=yearList(),w=400/view.z,nowM=now.getMonth();lastLbl=view.z>=2.2;
+  let s=`<svg id="svg" class="radar" viewBox="${view.vx} ${view.vy} ${w} ${w}" style="--dr:${(4.5/Math.sqrt(view.z)).toFixed(2)}px" role="img" aria-label="Project radar by month">
+  <defs><radialGradient id="bgr"><stop offset="0" stop-color="#0b3a1e"/><stop offset="1" stop-color="#03120a"/></radialGradient>
+  <linearGradient id="sw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2ee59d" stop-opacity="0"/><stop offset="1" stop-color="#2ee59d" stop-opacity=".4"/></linearGradient></defs>
+  <circle cx="200" cy="200" r="${OUTER+2}" fill="url(#bgr)" stroke="#2ee59d" stroke-opacity=".6" stroke-width="2"/>`;
+  if(viewYear===now.getFullYear())s+=`<circle cx="200" cy="200" r="${R0+BW*(11-nowM)+BW/2}" fill="none" stroke="#2ee59d" stroke-opacity=".1" stroke-width="${BW}"/>`;
+  s+=`<circle cx="200" cy="200" r="${R0}" fill="none" stroke="#2ee59d" stroke-opacity=".3"/>`;
+  for(let i=1;i<=12;i++)s+=`<circle cx="200" cy="200" r="${(R0+BW*i).toFixed(1)}" fill="none" stroke="#2ee59d" stroke-opacity="${i%3===0?.38:.2}"/>`;
+  s+=`<line x1="8" y1="200" x2="392" y2="200" stroke="#2ee59d" stroke-opacity=".18"/><line x1="200" y1="8" x2="200" y2="392" stroke="#2ee59d" stroke-opacity=".18"/>
+  <g class="sweep" style="animation-delay:-${((Date.now()-t0)/1000%7).toFixed(2)}s"><path d="M200 200 L200 8 A192 192 0 0 1 336 64 Z" fill="url(#sw)" transform="rotate(-45 200 200)"/><line x1="200" y1="200" x2="200" y2="8" stroke="#2ee59d" stroke-width="2" opacity=".9"/></g>`;
+  MONTHS.forEach((n,i)=>{s+=`<text class="mlbl ${viewYear===now.getFullYear()&&i===nowM?'now':''}" x="203" y="${(200-(R0+BW*(11-i)+BW/2)+2).toFixed(1)}">${n}</text>`});
+  const P={};list.forEach(p=>P[p.id]=pos(p));
+  list.forEach(p=>p.links.forEach(l=>{if(l>p.id&&P[l]){const hot=p.id===sel||l===sel,on=match(p)&&match(find(l));
+    s+=`<line class="lk${hot?' hot':''}${on?'':' dim'}" x1="${P[p.id].x.toFixed(1)}" y1="${P[p.id].y.toFixed(1)}" x2="${P[l].x.toFixed(1)}" y2="${P[l].y.toFixed(1)}"/>`}}));
+  list.forEach(p=>{const{x,y}=P[p.id],c=COLORS[p.priority],on=match(p);
+    s+=`<circle class="dot ${p.priority}${p.status==='Done'?' done':''}${p.id===fresh?' fresh':''}${p.id===sel?' sel':''}${on?'':' dim'}" data-id="${p.id}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" fill="${c}" stroke="${c}" style="filter:drop-shadow(0 0 3px ${c})"/>`;
+    if(on&&(p.id===sel||view.z>=2.2))s+=`<text class="lbl" x="${(x+7).toFixed(1)}" y="${(y+2.5).toFixed(1)}">${esc(p.title)}</text>`});
+  $('radarwrap').innerHTML=s+'</svg>';$('zl').textContent=Math.round(view.z*100)+'%';fresh=null}
+
+function renderKpis(){
+  const l=yearList().filter(match),c=s=>l.filter(p=>p.status===s).length;
+  const k=[['Projects',l.length,String(viewYear)],['Urgent open',l.filter(p=>p.priority==='urgent'&&p.status!=='Done').length,'need attention'],
+    ['Planned',c('Planned'),'not started'],['In process',c('In process'),'active work'],['Done',c('Done'),'finished']];
+  $('kpis').innerHTML=k.map(x=>`<div class="kpi" title="${x[2]}"><span class="kl">${x[0]}</span><span class="kv">${x[1]}</span></div>`).join('')}
+
+function renderInspector(){
+  const p=find(sel),box=$('inspector'),pip=x=>`<span class="pip" style="background:${COLORS[x.priority]}"></span>`;
+  if(!p){const op=projects.filter(x=>x.status!=='Done').sort((a,b)=>a.date<b.date?-1:1),
+      up=op.filter(x=>x.date>=todayStr).slice(0,6),
+      row=x=>`<button class="row" data-act="pick" data-id="${x.id}">${pip(x)}<span class="rt">${esc(x.title)}</span><span class="rd">${fmtDate(x.date)}</span></button>`;
+    box.innerHTML=`<h3>Upcoming</h3>${up.length?up.map(row).join(''):'<p class="hint">Nothing upcoming.</p>'}<p class="hint">Select a dot on the radar to see its details.</p>`;return}
+  const lk=p.links.map(find).filter(Boolean),others=projects.filter(x=>x.id!==p.id&&!p.links.includes(x.id));
+  box.innerHTML=`<div class="ihead"><h3 class="ttl">${esc(p.title)}</h3><button class="x" data-act="close" aria-label="Close details">&times;</button></div>
+  <div class="tags"><span class="tag">${LABEL[p.priority]}</span><span class="tag">${p.status}</span></div>
+  <dl><dt>Date</dt><dd>${fmtDate(p.date)}</dd><dt>Added</dt><dd>${new Date(p.created).toLocaleDateString()}</dd></dl>${p.note?`<div class="note">${esc(p.note)}</div>`:''}
+  <h3>Status history</h3><div class="hist">${p.history.slice().reverse().map(h=>`<div><b>${h.status}</b><span>${new Date(h.at).toLocaleString(undefined,{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})}</span></div>`).join('')}</div>
+  <h3>Updates</h3><div class="hist upl">${p.updates.length?p.updates.map((u,i)=>({u,i})).reverse().map(x=>editUpd===p.id+':'+x.i?`<div class="uedit"><input id="uedit" value="${esc(x.u.text)}" aria-label="Edit update" /><button class="btn primary" data-act="saveupd" data-i="${x.i}">Save</button><button class="btn" data-act="cancelupd">Cancel</button></div>`:`<div><b>${esc(x.u.text)}</b><span>${stamp(x.u.at)}${x.u.edited?' &middot; edited':''}</span><button class="x" data-act="editupd" data-i="${x.i}" aria-label="Edit update" title="Edit">&#9998;</button><button class="x" data-act="delupd" data-i="${x.i}" aria-label="Delete update" title="Delete">&times;</button></div>`).join(''):'<p class="hint">No updates yet.</p>'}</div>
+  <div class="post"><input id="upd" placeholder="Add an update" aria-label="New update" /><button class="btn primary" data-act="postupd">Post</button></div>
+  <h3>Connections</h3>${lk.length?lk.map(x=>`<div class="row">${pip(x)}<button class="rt" data-act="pick" data-id="${x.id}">${esc(x.title)}</button><button class="x" data-act="unlink" data-id="${x.id}" aria-label="Remove connection">&times;</button></div>`).join(''):'<p class="hint">No connected projects.</p>'}
+  <select id="linksel" aria-label="Connect to project"><option value="">+ Connect to project</option>${others.map(x=>`<option value="${x.id}">${esc(x.title)} (${fmtDate(x.date)})</option>`).join('')}</select>
+  <div class="acts"><button class="btn" data-act="edit">Edit</button><button class="btn danger" data-act="del">Delete</button></div>`}
+
+function render(){$('yearlbl').textContent=viewYear;renderRadar();renderKpis();renderInspector()}
+
+/* ===== Zoom and pan (the radar re-renders only when label visibility changes) ===== */
+function applyView(){const s=$('svg'),w=400/view.z;s.setAttribute('viewBox',`${view.vx} ${view.vy} ${w} ${w}`);
+  s.style.setProperty('--dr',(4.5/Math.sqrt(view.z)).toFixed(2)+'px');$('zl').textContent=Math.round(view.z*100)+'%';
+  if((view.z>=2.2)!==lastLbl)renderRadar()}
+function zoomAt(fac,cx,cy){const r=$('svg').getBoundingClientRect(),fx=cx==null?.5:(cx-r.left)/r.width,fy=cy==null?.5:(cy-r.top)/r.height,w=400/view.z;
+  const px=view.vx+fx*w,py=view.vy+fy*w;view.z=Math.min(5,Math.max(1,view.z*fac));const w2=400/view.z;
+  view.vx=px-fx*w2;view.vy=py-fy*w2;if(view.z===1){view.vx=0;view.vy=0}applyView()}
+$('zin').onclick=()=>zoomAt(1.4);$('zout').onclick=()=>zoomAt(1/1.4);
+$('zfit').onclick=()=>{view.z=1;view.vx=view.vy=0;applyView()};
+const wrap=$('radarwrap');
+wrap.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.deltaY<0?1.15:1/1.15,e.clientX,e.clientY)},{passive:false});
+
+/* ===== Floating tooltip ===== */
+const tip=$('tip');
+function showTip(d,e){const p=find(+d.dataset.id);if(!p)return;
+  tip.innerHTML=`<b>${esc(p.title)}</b><div class="t2">${fmtDate(p.date)} &middot; ${p.status}</div><div class="t2">${LABEL[p.priority]} priority${p.links.length?' &middot; '+p.links.length+' connection'+(p.links.length>1?'s':''):''}</div>${p.note?`<div class="t3">${esc(p.note.slice(0,90))}${p.note.length>90?'…':''}</div>`:''}`;
+  tip.hidden=false;const W=tip.offsetWidth,H=tip.offsetHeight;
+  tip.style.left=Math.min(e.clientX+14,innerWidth-W-8)+'px';tip.style.top=Math.min(e.clientY+14,innerHeight-H-8)+'px'}
+const hideTip=()=>{tip.hidden=true};
+
+/* ===== Pointer: select, shift-click to connect, drag a dot to reschedule, drag background to pan ===== */
+let drag=null;
+const toSvg=e=>{const s=$('svg'),pt=s.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(s.getScreenCTM().inverse())};
+wrap.addEventListener('pointerdown',e=>{if(e.button!==0)return;const d=e.target.closest('.dot');
+  drag={id:d?+d.dataset.id:null,el:d,x:e.clientX,y:e.clientY,moved:false,vx:view.vx,vy:view.vy};wrap.setPointerCapture(e.pointerId);hideTip()});
+wrap.addEventListener('pointermove',e=>{
+  if(!drag){const d=e.target.closest&&e.target.closest('.dot');d?showTip(d,e):hideTip();return}
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.moved&&Math.hypot(dx,dy)>4)drag.moved=true;if(!drag.moved)return;
+  if(drag.id){drag.pt=toSvg(e);drag.el.setAttribute('cx',drag.pt.x);drag.el.setAttribute('cy',drag.pt.y)}
+  else{const k=(400/view.z)/$('svg').getBoundingClientRect().width;view.vx=drag.vx-dx*k;view.vy=drag.vy-dy*k;applyView()}});
+wrap.addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null;
+  if(d.moved&&d.id){const nd=dateAt(d.pt);find(d.id).date=nd;sel=d.id;save();render();toast('Moved to '+fmtDate(nd))}
+  else if(!d.moved){if(d.id&&e.shiftKey&&sel&&sel!==d.id){toggleLink(sel,d.id);return}sel=d.id;render()}});
+wrap.addEventListener('pointercancel',()=>{drag=null;render()});
+wrap.addEventListener('pointerleave',hideTip);
+
+/* ===== Inspector actions ===== */
+$('inspector').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=+b.dataset.id;
+  if(a==='pick'){sel=id;viewYear=+find(id).date.slice(0,4);render()}
+  else if(a==='close'){sel=null;render()}
+  else if(a==='unlink')toggleLink(sel,id);
+  else if(a==='postupd'){const t=$('upd').value.trim();if(!t)return;find(sel).updates.push({text:t,at:new Date().toISOString()});save();render();toast('Update posted')}
+  else if(a==='delupd'){find(sel).updates.splice(+b.dataset.i,1);editUpd=null;save();render();toast('Update removed')}
+  else if(a==='editupd'){editUpd=sel+':'+b.dataset.i;render();const el=$('uedit');if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length)}}
+  else if(a==='cancelupd'){editUpd=null;render()}
+  else if(a==='saveupd'){const t=$('uedit').value.trim();if(!t)return;const u=find(sel).updates[+b.dataset.i];
+    if(t!==u.text){u.text=t;u.edited=new Date().toISOString();save();toast('Update edited')}editUpd=null;render()}
+  else if(a==='edit')openModal(sel);
+  else if(a==='del'){ // two-step confirm (confirm() dialogs are blocked in published pages)
+    if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Click again to confirm';setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent='Delete'}},3000)}
+    else{projects=projects.filter(p=>p.id!==sel);fixLinks();sel=null;save();render();toast('Project deleted')}}});
+$('inspector').addEventListener('change',e=>{if(e.target.id==='linksel'&&e.target.value)toggleLink(sel,+e.target.value)});
+// Enter posts a new update; while editing one, Enter saves it and Esc cancels
+$('inspector').addEventListener('keydown',e=>{
+  if(e.target.id==='upd'&&e.key==='Enter'){e.preventDefault();$('inspector').querySelector('[data-act=postupd]').click()}
+  else if(e.target.id==='uedit'&&e.key==='Enter'){e.preventDefault();$('inspector').querySelector('[data-act=saveupd]').click()}
+  else if(e.target.id==='uedit'&&e.key==='Escape'){e.stopPropagation();editUpd=null;render()}});
+
+/* ===== Add / edit modal ===== */
+function openModal(id){editId=id||null;const p=id?find(id):null;$('mtitle').textContent=p?'Edit project':'New project';
+  $('m-title').value=p?p.title:'';$('m-date').value=p?p.date:todayStr;$('m-prio').value=p?p.priority:'medium';
+  $('m-status').value=p?p.status:'Planned';$('m-note').value=p?p.note:'';$('modal').hidden=false;$('m-title').focus()}
+const closeModal=()=>{$('modal').hidden=true};
+$('new').onclick=()=>openModal();$('m-cancel').onclick=closeModal;
+$('modal').addEventListener('pointerdown',e=>{if(e.target.id==='modal')closeModal()});
+$('mform').addEventListener('submit',e=>{e.preventDefault();const t=$('m-title').value.trim();if(!t)return;
+  const v={title:t,date:$('m-date').value||todayStr,priority:$('m-prio').value,status:$('m-status').value,note:$('m-note').value.trim()},was=editId;
+  if(was){projects=projects.map(p=>p.id===was?{...p,...v,history:v.status!==p.status?[...p.history,{status:v.status,at:new Date().toISOString()}]:p.history}:p);sel=was}
+  else{const p=normalize({id:Date.now(),...v});projects.push(p);sel=p.id;fresh=p.id}
+  viewYear=+v.date.slice(0,4);save();closeModal();render();toast(was?'Project updated':'Project added')});
+
+/* ===== Search, filters, year ===== */
+$('q').addEventListener('input',e=>{f.q=e.target.value.trim().toLowerCase();render()});
+$('fp').onchange=e=>{f.prio=e.target.value;render()};$('fs').onchange=e=>{f.status=e.target.value;render()};
+$('clear').onclick=()=>{f.q='';f.prio=f.status='all';$('q').value='';$('fp').value=$('fs').value='all';render()};
+$('prev').onclick=()=>{viewYear--;sel=null;render()};$('next').onclick=()=>{viewYear++;sel=null;render()};
+document.addEventListener('keydown',e=>{
+  if(e.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$('q').focus()}
+  else if(e.key==='Escape'){if(!$('modal').hidden)closeModal();else if(!$('lmodal').hidden)$('lmodal').hidden=true;else if(sel){sel=null;render()}}});
+
+/* ===== Toast, export, import ===== */
+let tt;function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),3000)}
+function download(content,name,type){const u=URL.createObjectURL(new Blob([content],{type})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(u)}
+$('export-json').onclick=()=>{if(!projects.length)return toast('No projects to export');download(JSON.stringify(projects,null,2),`projects_backup_${todayStr}.json`,'application/json')};
+$('export-csv').onclick=()=>{if(!projects.length)return toast('No projects to export');const q=v=>`"${String(v||'').replace(/"/g,'""')}"`;
+  const rows=projects.map(p=>[p.id,q(p.title),p.priority,p.status,p.date,q(p.note),p.created,q(p.links.join(';')),p.history[p.history.length-1].at,q(p.updates.map(u=>u.at+': '+u.text).join(' | '))].join(','));
+  download(['ID,Title,Priority,Status,Date,Notes,Created,Links,Status Updated,Updates',...rows].join('\n'),`projects_export_${todayStr}.csv`,'text/csv')};
+$('import-trigger').onclick=()=>$('import-file').click();
+$('import-file').addEventListener('change',e=>{const file=e.target.files[0];if(!file)return;const rd=new FileReader();
+  rd.onload=ev=>{try{const data=JSON.parse(ev.target.result);if(!Array.isArray(data))throw 0;
+    const used=new Set(projects.map(p=>p.id)),map={},add=[];let skipped=0;
+    data.forEach((r,i)=>{if(!r||!String(r.title||'').trim()){skipped++;return}let id=Number(r.id);if(!id||used.has(id))id=Date.now()+i;used.add(id);map[r.id]=id;add.push({...r,id})});
+    add.forEach(r=>{r.links=(r.links||[]).map(l=>map[l]).filter(Boolean)});
+    projects.push(...add.map(normalize));fixLinks();save();render();toast(`Imported ${add.length} project${add.length===1?'':'s'}${skipped?', skipped '+skipped:''}`)}
+    catch(err){toast('Invalid project JSON file')}$('import-file').value=''};rd.readAsText(file)});
+/* ===== Project list for the viewed year ===== */
+function openList(){const l=yearList().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+  $('ltitle').textContent=`Projects in ${viewYear} (${l.length})`;
+  $('llist').innerHTML=l.length?l.map(x=>`<button class="row" data-id="${x.id}"><span class="pip" style="background:${COLORS[x.priority]}"></span><span class="rt">${esc(x.title)}</span><span class="rd">${fmtDate(x.date)} &middot; ${x.status}</span></button>`).join(''):'<p class="hint">No projects in this year.</p>';
+  $('lmodal').hidden=false}
+$('listbtn').onclick=openList;
+$('lclose').onclick=()=>{$('lmodal').hidden=true};
+$('lmodal').addEventListener('pointerdown',e=>{if(e.target.id==='lmodal')$('lmodal').hidden=true});
+$('llist').addEventListener('click',e=>{const b=e.target.closest('.row');if(!b)return;sel=+b.dataset.id;$('lmodal').hidden=true;render()});
+
+render();
+</script>
+</body>
+</html>
